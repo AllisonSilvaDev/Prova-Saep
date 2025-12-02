@@ -1,27 +1,27 @@
-import React, { useState, useEffect } from 'react';
-import { useAuth } from '../contexts/useAuth';
-import axios from 'axios';
-import toast, { Toaster } from 'react-hot-toast';
+import React, { useState, useEffect } from "react";
+import { useAuth } from "../contexts/useAuth";
+import axios from "axios";
+import toast, { Toaster } from "react-hot-toast";
 
-const API_URL = 'http://localhost:8000/api';
+const API_URL = "http://localhost:8000/api";
 
 const ProductRegistration = () => {
   const { user, token } = useAuth(); // Certifique-se de que o token seja obtido corretamente
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
 
   // Form state
   const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    category: '',
-    material: '',
-    size: '',
-    weight: '',
-    unit: 'unidade',
+    name: "",
+    description: "",
+    category: "",
+    material: "",
+    size: "",
+    weight: "",
+    unit: "unidade",
     minimum_stock: 0,
     current_stock: 0,
   });
@@ -32,101 +32,114 @@ const ProductRegistration = () => {
       try {
         const response = await axios.get(`${API_URL}/products/`, {
           headers: {
-            'Authorization': `Bearer ${token}`
-          }
+            Authorization: `Bearer ${token}`,
+          },
         });
 
         // Agora estamos acessando 'results' para pegar os produtos
         if (Array.isArray(response.data.results)) {
-          setProducts(response.data.results);  // Armazena os produtos corretamente
+          setProducts(response.data.results); // Armazena os produtos corretamente
         } else {
-          console.error('A resposta da API não contém a lista de produtos:', response.data);
-          setProducts([]);  // Garantir que seja um array vazio em caso de erro
+          console.error(
+            "A resposta da API não contém a lista de produtos:",
+            response.data
+          );
+          setProducts([]); // Garantir que seja um array vazio em caso de erro
         }
       } catch (error) {
-        console.error('Erro ao buscar produtos:', error);
-        toast.error('Erro ao carregar produtos');
+        console.error("Erro ao buscar produtos:", error);
+        toast.error("Erro ao carregar produtos");
       } finally {
         setLoading(false);
       }
     };
 
-
-
-
     fetchProducts();
   }, [token]); // Certifique-se de que o token seja passado corretamente
 
-  const filteredProducts = Array.isArray(products) ? products.filter(product =>
-    product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    product.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    product.category.toLowerCase().includes(searchTerm.toLowerCase())
-  ) : [];
-
+  const filteredProducts = Array.isArray(products)
+    ? products.filter(
+        (product) =>
+          product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          product.description
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase()) ||
+          product.category.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    : [];
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
+const handleSubmit = async (e) => {
+  e.preventDefault();
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  // Verificar se a quantidade atual é menor que a quantidade mínima
+  if (formData.current_stock < formData.minimum_stock) {
+    toast.custom((t) => (
+      <div className={`toast ${t.visible ? 'toast-visible' : ''}`} style={{ background: 'yellow', color: 'black', padding: '10px', borderRadius: '5px' }}>
+        A quantidade atual está abaixo da quantidade mínima!
+      </div>
+    ));
+  }
 
-    try {
-      if (editingProduct) {
-        // Update product via API
-        await axios.put(`${API_URL}/products/${editingProduct.id}/`, formData, {
-          headers: {
-            'Authorization': `Bearer ${token}` // Passando o token JWT no header
-          }
-        });
-        toast.success('Produto atualizado com sucesso!');
-        setEditingProduct(null);
-      } else {
-        // Add new product via API
-        await axios.post(`${API_URL}/products/`, formData, {
-          headers: {
-            'Authorization': `Bearer ${token}` // Passando o token JWT no header
-          }
-        });
-        toast.success('Produto cadastrado com sucesso!');
-      }
-
-      // Refresh products from API
-      const response = await axios.get(`${API_URL}/products/`, {
+  try {
+    if (editingProduct) {
+      // Atualizar produto via API
+      await axios.put(`${API_URL}/products/${editingProduct.id}/`, formData, {
         headers: {
           'Authorization': `Bearer ${token}` // Passando o token JWT no header
         }
       });
-      setProducts(response.data);
-
-      // Reset form
-      setFormData({
-        name: '',
-        description: '',
-        category: '',
-        material: '',
-        size: '',
-        weight: '',
-        unit: 'unidade',
-        minimum_stock: 0,
-        current_stock: 0,
+      toast.success('Produto atualizado com sucesso!');
+      setEditingProduct(null);
+    } else {
+      // Adicionar novo produto via API
+      await axios.post(`${API_URL}/products/`, formData, {
+        headers: {
+          'Authorization': `Bearer ${token}` // Passando o token JWT no header
+        }
       });
-      setShowAddForm(false);
-
-    } catch (error) {
-      console.error('Error saving product:', error);
-      if (error.response?.data) {
-        const errorMessage = Object.values(error.response.data).flat().join(' ');
-        toast.error(errorMessage);
-      } else {
-        toast.error('Erro ao salvar produto');
-      }
+      toast.success('Produto cadastrado com sucesso!');
     }
-  };
+
+    // Atualizar lista de produtos da API
+    const response = await axios.get(`${API_URL}/products/`, {
+      headers: {
+        'Authorization': `Bearer ${token}` // Passando o token JWT no header
+      }
+    });
+    setProducts(response.data);
+
+    // Resetar o formulário
+    setFormData({
+      name: '',
+      description: '',
+      category: '',
+      material: '',
+      size: '',
+      weight: '',
+      unit: 'unidade',
+      minimum_stock: 0,
+      current_stock: 0,
+    });
+    setShowAddForm(false);
+
+  } catch (error) {
+    console.error('Erro ao salvar produto:', error);
+    if (error.response?.data) {
+      const errorMessage = Object.values(error.response.data).flat().join(' ');
+      toast.error(errorMessage);
+    } else {
+      toast.error('Erro ao salvar produto');
+    }
+  }
+};
+
 
   const handleEdit = (product) => {
     setFormData(product);
@@ -135,34 +148,39 @@ const ProductRegistration = () => {
   };
 
   const handleDelete = async (productId) => {
-    if (window.confirm('Tem certeza que deseja excluir este produto?')) {
+    if (window.confirm("Tem certeza que deseja excluir este produto?")) {
       try {
         await axios.delete(`${API_URL}/products/${productId}/`, {
           headers: {
-            'Authorization': `Bearer ${token}` // Passando o token JWT no header
-          }
+            Authorization: `Bearer ${token}`, // Passando o token JWT no header
+          },
         });
 
         // Refresh products from API
         const response = await axios.get(`${API_URL}/products/`, {
           headers: {
-            'Authorization': `Bearer ${token}` // Passando o token JWT no header
-          }
+            Authorization: `Bearer ${token}`, // Passando o token JWT no header
+          },
         });
         setProducts(response.data);
 
-        toast.success('Produto excluído com sucesso!');
+        toast.success("Produto excluído com sucesso!");
       } catch (error) {
-        console.error('Error deleting product:', error);
-        toast.error('Erro ao excluir produto');
+        console.error("Error deleting product:", error);
+        toast.error("Erro ao excluir produto");
       }
     }
   };
 
   const getStockStatus = (current, minimum) => {
-    if (current === 0) return { text: 'ESGOTADO', color: 'bg-red-100 text-red-800' };
-    if (current < minimum) return { text: 'ABAIXO DO MÍNIMO', color: 'bg-yellow-100 text-yellow-800' };
-    return { text: 'NORMAL', color: 'bg-green-100 text-green-800' };
+    if (current === 0)
+      return { text: "ESGOTADO", color: "bg-red-100 text-red-800" };
+    if (current < minimum)
+      return {
+        text: "ABAIXO DO MÍNIMO",
+        color: "bg-yellow-100 text-yellow-800",
+      };
+    return { text: "NORMAL", color: "bg-green-100 text-green-800" };
   };
 
   if (loading) {
@@ -189,8 +207,18 @@ const ProductRegistration = () => {
                 onClick={() => window.history.back()}
                 className="mr-4 text-gray-600 hover:text-gray-900"
               >
-                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                <svg
+                  className="h-6 w-6"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                  />
                 </svg>
               </button>
               <h1 className="text-3xl font-bold text-gray-900">
@@ -199,7 +227,7 @@ const ProductRegistration = () => {
             </div>
             <div className="flex items-center space-x-4">
               <span className="text-sm text-gray-600">
-                Bem-vindo, {user?.username || 'Usuário'}
+                Bem-vindo, {user?.username || "Usuário"}
               </span>
               <button
                 onClick={() => setShowAddForm(true)}
@@ -225,8 +253,18 @@ const ProductRegistration = () => {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <svg className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <svg
+                className="h-5 w-5 text-gray-400"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                />
               </svg>
             </div>
           </div>
@@ -236,7 +274,7 @@ const ProductRegistration = () => {
         {showAddForm && (
           <div className="bg-white shadow rounded-lg p-6 mb-6">
             <h2 className="text-lg font-medium text-gray-900 mb-4">
-              {editingProduct ? 'Editar Produto' : 'Cadastrar Novo Produto'}
+              {editingProduct ? "Editar Produto" : "Cadastrar Novo Produto"}
             </h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -369,13 +407,13 @@ const ProductRegistration = () => {
                     setShowAddForm(false);
                     setEditingProduct(null);
                     setFormData({
-                      name: '',
-                      description: '',
-                      category: '',
-                      material: '',
-                      size: '',
-                      weight: '',
-                      unit: 'unidade',
+                      name: "",
+                      description: "",
+                      category: "",
+                      material: "",
+                      size: "",
+                      weight: "",
+                      unit: "unidade",
                       minimum_stock: 0,
                       current_stock: 0,
                     });
@@ -388,7 +426,7 @@ const ProductRegistration = () => {
                   type="submit"
                   className="px-4 py-2 bg-indigo-600 text-white rounded-md text-sm font-medium hover:bg-indigo-700"
                 >
-                  {editingProduct ? 'Atualizar' : 'Cadastrar'}
+                  {editingProduct ? "Atualizar" : "Cadastrar"}
                 </button>
               </div>
             </form>
@@ -426,13 +464,20 @@ const ProductRegistration = () => {
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
                 {filteredProducts.map((product) => {
-                  const status = getStockStatus(product.current_stock, product.minimum_stock);
+                  const status = getStockStatus(
+                    product.current_stock,
+                    product.minimum_stock
+                  );
                   return (
                     <tr key={product.id}>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div>
-                          <div className="text-sm font-medium text-gray-900">{product.name}</div>
-                          <div className="text-sm text-gray-500">{product.description}</div>
+                          <div className="text-sm font-medium text-gray-900">
+                            {product.name}
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            {product.description}
+                          </div>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
@@ -448,7 +493,9 @@ const ProductRegistration = () => {
                         {product.minimum_stock} {product.unit}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${status.color}`}>
+                        <span
+                          className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${status.color}`}
+                        >
                           {status.text}
                         </span>
                       </td>

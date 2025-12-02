@@ -4,6 +4,7 @@ URL configuration for inventory_system project.
 from django.contrib import admin
 from django.urls import path, include
 from django.views.generic import RedirectView
+from inventory.views import GetUserView
 
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
@@ -11,9 +12,10 @@ from rest_framework_simplejwt.views import (
     TokenVerifyView,  # opcional, mas é legal ter
 )
 
+
 urlpatterns = [
     path('admin/', admin.site.urls),
-    
+    path('api/user/', GetUserView.as_view(), name='get_user'),
 
     # Login/logout da interface do DRF (opcional, só pra navegação no browser)
     path('api/auth/', include('rest_framework.urls')),

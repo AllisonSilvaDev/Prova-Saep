@@ -1,7 +1,7 @@
 from rest_framework import viewsets, status, permissions
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.db.models import Q, F
 from django.utils import timezone
 from .models import Product, InventoryMovement, StockAlert
@@ -9,7 +9,23 @@ from .serializers import (
     ProductSerializer, ProductCreateUpdateSerializer, InventoryMovementSerializer,
     StockAlertSerializer, ProductDetailSerializer
 )
+from django.contrib.auth.models import User  
+from rest_framework.decorators import APIView
 
+class GetUserView(APIView):
+    """
+    Retorna as informações do usuário logado.
+    """
+    permission_classes = [AllowAny]  # Garante que o usuário está autenticado
+
+    def get(self, request):
+        user = request.user  # Pega o usuário autenticado
+        data = {
+            "id": user.id,
+            "username": user.username,
+            # Adicione mais campos conforme necessário
+        }
+        return Response(data)
 
 # -------------------------------------------------------------
 # PRODUCT VIEWSET (AGORA FUNCIONA)
@@ -46,6 +62,19 @@ class ProductViewSet(viewsets.ModelViewSet):
 
         return queryset
 
+    def perform_create(self, serializer):
+        # Cria o produto
+        product = serializer.save()
+
+        # Cria uma movimentação de estoque para o produto
+        # Supondo que a quantidade inicial seja igual ao estoque mínimo
+        InventoryMovement.objects.create(
+            product=product,
+            movement_type='entrada',  # Tipo de movimento (pode ser 'entrada' ou 'saída')
+            quantity=product.minimum_stock,  # Inicializa com o estoque mínimo ou qualquer valor desejado
+            movement_date=timezone.now(),  # Data do movimento
+        )
+
     @action(detail=False, methods=['get'])
     def low_stock(self, request):
         products = self.get_queryset().filter(current_stock__lt=F('minimum_stock'))
@@ -70,8 +99,6 @@ class ProductViewSet(viewsets.ModelViewSet):
             'is_below_minimum': is_below,
             'status': product.get_stock_status()
         })
-
-
 # -------------------------------------------------------------
 # INVENTORY MOVEMENT VIEWSET (CORRIGIDO)
 # -------------------------------------------------------------

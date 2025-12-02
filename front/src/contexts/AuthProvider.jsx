@@ -28,9 +28,6 @@ export const AuthProvider = ({ children }) => {
       setUser({
         id: 1,
         username: username,
-        email: 'demos@example.com',
-        first_name: 'Demos',
-        last_name: 'Users',
       });
 
       return { success: true }; // Retorna sucesso
@@ -50,7 +47,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const isAuthenticated = !!token; // Verifica se o token existe, ou seja, se o usuário está autenticado
-
+  console.log(user)
   return (
     <AuthContext.Provider value={{ user, token, login, logout, loading, isAuthenticated }}>
       {children}
